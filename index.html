@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f9ff">
+  <script>
+    (function () {
+      var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function setThemeColor() {
+        meta.content = scheme.matches ? "#071521" : "#f4f9ff";
+      }
+      setThemeColor();
+      if (scheme.addEventListener) {
+        scheme.addEventListener("change", function () {
+          setThemeColor();
+          if (window.hark) window.location.reload();
+        });
+      }
+    })();
+  </script>
+  <title>Water Today</title>
+  <meta name="description" content="A fast daily water tracker for 1 L and 750 ml bottles.">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --safe-top: env(safe-area-inset-top);
+      --safe-right: env(safe-area-inset-right);
+      --safe-bottom: env(safe-area-inset-bottom);
+      --safe-left: env(safe-area-inset-left);
+      --top: #f4f9ff;
+      --bg-end: #e8f4fb;
+      --card: rgb(255 255 255 / 0.72);
+      --card-strong: rgb(255 255 255 / 0.9);
+      --ink: #102033;
+      --muted: #63758c;
+      --faint: #8293a7;
+      --line: rgb(37 91 139 / 0.14);
+      --blue: #087ef5;
+      --blue-deep: #0066dc;
+      --cyan: #59d4ff;
+      --water-top: #67d9ff;
+      --water-bottom: #087ef5;
+      --glow-one: rgb(83 190 255 / 0.26);
+      --glow-two: rgb(58 128 255 / 0.18);
+      --meter-glass: rgb(255 255 255 / 0.5);
+      --meter-copy: rgb(255 255 255 / 0.58);
+      --shadow: 0 22px 55px rgb(30 104 172 / 0.18);
+      --button-shadow: 0 14px 28px rgb(0 105 224 / 0.25);
+      --toast-bg: rgb(16 32 51 / 0.9);
+      --toast-ink: #ffffff;
+      --danger: #d94343;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --top: #071521;
+        --bg-end: #0a2030;
+        --card: rgb(15 37 54 / 0.7);
+        --card-strong: rgb(18 43 62 / 0.92);
+        --ink: #edf8ff;
+        --muted: #98adc2;
+        --faint: #71889e;
+        --line: rgb(156 213 255 / 0.16);
+        --blue: #32a9ff;
+        --blue-deep: #087ef5;
+        --cyan: #63dcff;
+        --water-top: #4fcfff;
+        --water-bottom: #006fe8;
+        --glow-one: rgb(20 144 226 / 0.22);
+        --glow-two: rgb(33 91 164 / 0.26);
+        --meter-glass: rgb(11 31 47 / 0.62);
+        --meter-copy: rgb(4 18 29 / 0.42);
+        --shadow: 0 24px 60px rgb(0 0 0 / 0.34);
+        --button-shadow: 0 16px 30px rgb(0 31 68 / 0.38);
+        --toast-bg: rgb(230 246 255 / 0.94);
+        --toast-ink: #071521;
+        --danger: #ff7a7a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      overscroll-behavior: none;
+    }
+
+    body {
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 8% 38%, var(--glow-one), transparent 15rem),
+        radial-gradient(circle at 94% 62%, var(--glow-two), transparent 16rem),
+        linear-gradient(180deg, var(--top) 0%, var(--top) 22%, var(--bg-end) 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      font: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgb(78 180 255 / 0.72);
+      outline-offset: 3px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding:
+        calc(var(--safe-top) + 14px)
+        calc(var(--safe-right) + 20px)
+        calc(var(--safe-bottom) + 18px)
+        calc(var(--safe-left) + 20px);
+    }
+
+    .hark-notice {
+      align-self: center;
+      margin: 0 0 8px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      margin: 0 0 3px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 9vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 0.96;
+    }
+
+    .goal-chip {
+      display: grid;
+      grid-template-columns: auto auto;
+      grid-template-rows: auto auto;
+      align-items: center;
+      column-gap: 7px;
+      min-width: 82px;
+      min-height: 48px;
+      padding: 7px 10px 7px 13px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 8px 24px rgb(30 104 172 / 0.08);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .goal-chip span {
+      grid-column: 1;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .goal-chip strong {
+      grid-column: 1;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .goal-chip svg {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      color: var(--faint);
+      transition: transform 180ms ease;
+    }
+
+    .goal-chip[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .goal-chip:active {
+      transform: scale(0.96);
+      background: var(--card-strong);
+    }
+
+    .goal-editor {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: 0 12px 30px rgb(30 104 172 / 0.09);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .goal-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .goal-copy span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .goal-copy strong {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .goal-copy small {
+      color: var(--faint);
+      font-size: 12px;
+    }
+
+    .stepper {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stepper button {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--card-strong);
+      color: var(--blue);
+      font-size: 25px;
+      font-weight: 750;
+      line-height: 1;
+      transition: transform 150ms ease, opacity 150ms ease, background 150ms ease;
+    }
+
+    .stepper button:active {
+      transform: scale(0.92);
+      background: var(--meter-copy);
+    }
+
+    .stepper button:disabled {
+      opacity: 0.35;
+    }
+
+    .focus {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .meter-section {
+      display: grid;
+      place-items: center;
+      margin: clamp(12px, 3dvh, 28px) 0 10px;
+    }
+
+    .meter {
+      position: relative;
+      width: clamp(168px, 30dvh, 224px);
+      max-width: 62vw;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 1px solid rgb(255 255 255 / 0.52);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 24%, rgb(255 255 255 / 0.7), transparent 24%),
+        linear-gradient(155deg, var(--meter-glass), rgb(255 255 255 / 0.16));
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.5),
+        inset 0 -20px 36px rgb(33 107 169 / 0.08),
+        var(--shadow);
+      isolation: isolate;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .meter {
+        border-color: rgb(156 213 255 / 0.2);
+        background:
+          radial-gradient(circle at 30% 24%, rgb(156 213 255 / 0.13), transparent 24%),
+          linear-gradient(155deg, var(--meter-glass), rgb(4 17 28 / 0.3));
+        box-shadow:
+          inset 0 1px 0 rgb(156 213 255 / 0.14),
+          inset 0 -20px 36px rgb(0 0 0 / 0.18),
+          var(--shadow);
+      }
+    }
+
+    .meter::before {
+      content: "";
+      position: absolute;
+      z-index: 4;
+      top: 11%;
+      left: 15%;
+      width: 15%;
+      height: 31%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.04));
+      filter: blur(0.5px);
+      transform: rotate(24deg);
+      pointer-events: none;
+    }
+
+    .meter::after {
+      content: "";
+      position: absolute;
+      z-index: 5;
+      inset: 7px;
+      border: 1px solid rgb(255 255 255 / 0.32);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .water {
+      position: absolute;
+      z-index: 1;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: var(--fill, 0%);
+      background: linear-gradient(180deg, var(--water-top), var(--water-bottom));
+      transition: height 680ms cubic-bezier(0.2, 0.78, 0.2, 1);
+    }
+
+    .meter.is-empty .water {
+      visibility: hidden;
+    }
+
+    .meter.is-complete .water {
+      background: linear-gradient(180deg, #79e6ff, #0084ff);
+    }
+
+    .meter.is-complete .wave {
+      color: #79e6ff;
+    }
+
+    .wave {
+      position: absolute;
+      top: -12px;
+      left: 0;
+      width: 200%;
+      height: 24px;
+      color: var(--water-top);
+      animation: wave-drift 5.2s linear infinite;
+    }
+
+    .wave path {
+      fill: currentColor;
+    }
+
+    .wave-back {
+      top: -15px;
+      opacity: 0.45;
+      animation-duration: 8s;
+      animation-direction: reverse;
+    }
+
+    .meter-copy {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .meter-copy-inner {
+      display: grid;
+      gap: 2px;
+      padding: 13px 16px;
+      border: 1px solid rgb(255 255 255 / 0.28);
+      border-radius: 24px;
+      background: var(--meter-copy);
+      box-shadow: 0 8px 26px rgb(4 36 68 / 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .meter-copy strong {
+      max-width: 150px;
+      font-size: clamp(29px, 8.5vw, 39px);
+      font-weight: 850;
+      letter-spacing: -0.055em;
+      line-height: 0.95;
+      white-space: nowrap;
+    }
+
+    .meter-copy span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .meter.pulse {
+      animation: meter-pulse 520ms ease;
+    }
+
+    .status-copy {
+      margin: 0 0 18px;
+      text-align: center;
+    }
+
+    .status-copy h2 {
+      margin: 0;
+      font-size: clamp(23px, 6.4vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+    }
+
+    .status-copy p {
+      max-width: 330px;
+      margin: 7px auto 0;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 560;
+      line-height: 1.35;
+    }
+
+    .logger {
+      padding-top: 12px;
+    }
+
+    .log-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .log-button {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 92px;
+      overflow: hidden;
+      padding: 16px 15px;
+      border: 0;
+      border-radius: 27px;
+      color: #ffffff;
+      text-align: left;
+      box-shadow: var(--button-shadow);
+      transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+    }
+
+    .log-button.primary {
+      background:
+        radial-gradient(circle at 20% 0%, rgb(255 255 255 / 0.34), transparent 36%),
+        linear-gradient(145deg, #18a9ff, var(--blue-deep));
+    }
+
+    .log-button.secondary {
+      background:
+        radial-gradient(circle at 22% 0%, rgb(255 255 255 / 0.34), transparent 36%),
+        linear-gradient(145deg, #54d3ff, #0d91f2);
+    }
+
+    .log-button::before {
+      content: "";
+      position: absolute;
+      top: 16px;
+      right: 19px;
+      width: 18px;
+      height: 41px;
+      border: 2px solid rgb(255 255 255 / 0.48);
+      border-radius: 7px 7px 10px 10px;
+      opacity: 0.72;
+    }
+
+    .log-button::after {
+      content: "";
+      position: absolute;
+      top: 11px;
+      right: 23px;
+      width: 10px;
+      height: 6px;
+      border-radius: 3px 3px 1px 1px;
+      background: rgb(255 255 255 / 0.48);
+      opacity: 0.72;
+    }
+
+    .log-button.secondary::before {
+      top: 23px;
+      height: 32px;
+    }
+
+    .log-button.secondary::after {
+      top: 18px;
+    }
+
+    .log-button:active {
+      transform: scale(0.955);
+      filter: saturate(1.12) brightness(0.96);
+      box-shadow: 0 8px 18px rgb(0 105 224 / 0.2);
+    }
+
+    .log-button .amount {
+      display: block;
+      font-size: clamp(23px, 6vw, 29px);
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .log-button .label {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      opacity: 0.82;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .action-button {
+      min-height: 48px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 750;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 140ms ease, opacity 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .action-button:active {
+      transform: scale(0.96);
+      background: var(--card-strong);
+    }
+
+    .action-button:disabled {
+      opacity: 0.38;
+    }
+
+    .action-button.armed {
+      border-color: rgb(217 67 67 / 0.42);
+      color: var(--danger);
+    }
+
+    .footnote {
+      margin: 10px 0 0;
+      color: var(--faint);
+      font-size: 11.5px;
+      font-weight: 620;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 30;
+      bottom: calc(var(--safe-bottom) + 96px);
+      left: 50%;
+      max-width: min(78vw, 320px);
+      padding: 10px 15px;
+      border-radius: 999px;
+      background: var(--toast-bg);
+      color: var(--toast-ink);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+      font-size: 14px;
+      font-weight: 750;
+      line-height: 1.2;
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      transform: translate(-50%, 10px) scale(0.96);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    @keyframes wave-drift {
+      to {
+        transform: translateX(-25%);
+      }
+    }
+
+    @keyframes meter-pulse {
+      0% {
+        transform: scale(1);
+      }
+      38% {
+        transform: scale(1.025);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @media (max-height: 700px) {
+      .shell {
+        padding-top: calc(var(--safe-top) + 10px);
+        padding-bottom: calc(var(--safe-bottom) + 12px);
+      }
+
+      .meter-section {
+        margin-top: 10px;
+      }
+
+      .meter {
+        width: clamp(150px, 26dvh, 186px);
+      }
+
+      .status-copy {
+        margin-bottom: 12px;
+      }
+
+      .log-button {
+        min-height: 78px;
+        border-radius: 23px;
+      }
+
+      .quick-actions {
+        margin-top: 8px;
+      }
+
+      .action-button {
+        min-height: 44px;
+      }
+
+      .footnote {
+        margin-top: 8px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .shell {
+        padding-right: calc(var(--safe-right) + 15px);
+        padding-left: calc(var(--safe-left) + 15px);
+      }
+
+      .log-buttons {
+        gap: 9px;
+      }
+
+      .log-button {
+        padding-right: 11px;
+        padding-left: 11px;
+      }
+
+      .log-button::before,
+      .log-button::after {
+        opacity: 0.38;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" aria-labelledby="appTitle">
+    <p class="hark-notice" id="harkNotice" hidden>Browser preview · open in Hark for the full-screen app</p>
+
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="dateLabel">Today</p>
+        <h1 id="appTitle">Water</h1>
+      </div>
+      <button class="goal-chip" id="goalToggle" type="button" aria-expanded="false" aria-controls="goalEditor" aria-label="Edit daily goal">
+        <span>Goal</span>
+        <strong id="goalChipValue">3 L</strong>
+        <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true">
+          <path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+    </header>
+
+    <section class="goal-editor" id="goalEditor" aria-label="Adjust daily goal" hidden>
+      <div class="goal-copy">
+        <span>Daily goal</span>
+        <strong id="goalEditorValue">3 L</strong>
+        <small>Adjust in 250 ml steps</small>
+      </div>
+      <div class="stepper">
+        <button id="goalDown" type="button" aria-label="Decrease goal by 250 ml">−</button>
+        <button id="goalUp" type="button" aria-label="Increase goal by 250 ml">+</button>
+      </div>
+    </section>
+
+    <div class="focus">
+      <section class="meter-section" aria-label="Progress today">
+        <div class="meter is-empty" id="meter" role="progressbar" aria-label="Daily water progress" aria-valuemin="0" aria-valuemax="3000" aria-valuenow="0">
+          <div class="water" id="water" aria-hidden="true">
+            <svg class="wave wave-back" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 12 Q25 2 50 12 T100 12 T150 12 T200 12 T250 12 T300 12 T350 12 T400 12 V24 H0 Z"></path>
+            </svg>
+            <svg class="wave wave-front" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 12 Q25 2 50 12 T100 12 T150 12 T200 12 T250 12 T300 12 T350 12 T400 12 V24 H0 Z"></path>
+            </svg>
+          </div>
+          <div class="meter-copy" aria-hidden="true">
+            <div class="meter-copy-inner">
+              <strong id="consumedLabel">0 ml</strong>
+              <span id="progressLabel">of 3,000 ml · 0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="status-copy" aria-live="polite">
+        <h2 id="remainingTitle">3,000 ml to go</h2>
+        <p id="bottleMessage">3 × 1 L or 4 × 750 ml bottles.</p>
+      </section>
+    </div>
+
+    <section class="logger" aria-label="Log a finished bottle">
+      <div class="log-buttons">
+        <button class="log-button primary" type="button" data-amount="1000" aria-label="Log a finished 1 liter bottle">
+          <span class="amount">1 L</span>
+          <span class="label">bottle finished</span>
+        </button>
+        <button class="log-button secondary" type="button" data-amount="750" aria-label="Log a finished 750 milliliter bottle">
+          <span class="amount">750 ml</span>
+          <span class="label">bottle finished</span>
+        </button>
+      </div>
+
+      <div class="quick-actions">
+        <button class="action-button" id="undoButton" type="button" disabled>Undo</button>
+        <button class="action-button" id="resetButton" type="button" disabled>Reset today</button>
+      </div>
+      <p class="footnote">Stored only on this device · resets at midnight</p>
+    </section>
+  </main>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DEFAULT_GOAL = 3000;
+      var MIN_GOAL = 1000;
+      var MAX_GOAL = 6000;
+      var GOAL_STEP = 250;
+      var BOTTLE_LARGE = 1000;
+      var BOTTLE_SMALL = 750;
+      var STORAGE_KEY = "water-tracker.day.v1";
+      var GOAL_KEY = "water-tracker.goal.v1";
+
+      var elements = {
+        dateLabel: document.getElementById("dateLabel"),
+        harkNotice: document.getElementById("harkNotice"),
+        goalToggle: document.getElementById("goalToggle"),
+        goalChipValue: document.getElementById("goalChipValue"),
+        goalEditor: document.getElementById("goalEditor"),
+        goalEditorValue: document.getElementById("goalEditorValue"),
+        goalDown: document.getElementById("goalDown"),
+        goalUp: document.getElementById("goalUp"),
+        meter: document.getElementById("meter"),
+        consumedLabel: document.getElementById("consumedLabel"),
+        progressLabel: document.getElementById("progressLabel"),
+        remainingTitle: document.getElementById("remainingTitle"),
+        bottleMessage: document.getElementById("bottleMessage"),
+        undoButton: document.getElementById("undoButton"),
+        resetButton: document.getElementById("resetButton"),
+        toast: document.getElementById("toast")
+      };
+
+      var mlFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+      var literFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+      var dateFormatter = new Intl.DateTimeFormat(undefined, {
+        weekday: "long",
+        month: "short",
+        day: "numeric"
+      });
+
+      var todayKey = localDateKey(new Date());
+      var goalMl = readGoal();
+      var entries = [];
+      var midnightTimer = 0;
+      var toastTimer = 0;
+      var resetTimer = 0;
+      var resetArmed = false;
+
+      function storageGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function storageSet(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      function localDateKey(date) {
+        var year = date.getFullYear();
+        var month = String(date.getMonth() + 1).padStart(2, "0");
+        var day = String(date.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+      }
+
+      function clampGoal(value) {
+        var rounded = Math.round(value / GOAL_STEP) * GOAL_STEP;
+        return Math.min(MAX_GOAL, Math.max(MIN_GOAL, rounded));
+      }
+
+      function readGoal() {
+        var raw = storageGet(GOAL_KEY);
+        if (raw === null) return DEFAULT_GOAL;
+        var saved = Number(raw);
+        if (!Number.isFinite(saved)) return DEFAULT_GOAL;
+        return clampGoal(saved);
+      }
+
+      function isValidEntry(entry) {
+        return entry &&
+          (entry.amount === BOTTLE_LARGE || entry.amount === BOTTLE_SMALL) &&
+          typeof entry.at === "string";
+      }
+
+      function loadDay() {
+        var raw = storageGet(STORAGE_KEY);
+        if (!raw) {
+          entries = [];
+          saveDay();
+          return;
+        }
+
+        try {
+          var data = JSON.parse(raw);
+          if (data && data.date === todayKey && Array.isArray(data.entries)) {
+            entries = data.entries.filter(isValidEntry);
+          } else {
+            entries = [];
+          }
+        } catch (error) {
+          entries = [];
+        }
+        saveDay();
+      }
+
+      function saveDay() {
+        storageSet(STORAGE_KEY, JSON.stringify({
+          version: 1,
+          date: todayKey,
+          entries: entries
+        }));
+      }
+
+      function ensureToday() {
+        var currentKey = localDateKey(new Date());
+        if (currentKey === todayKey) return;
+        todayKey = currentKey;
+        entries = [];
+        saveDay();
+        disarmReset();
+        render();
+      }
+
+      function scheduleMidnightCheck() {
+        window.clearTimeout(midnightTimer);
+        var now = new Date();
+        var nextMidnight = new Date(now);
+        nextMidnight.setHours(24, 0, 0, 500);
+        var delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+        midnightTimer = window.setTimeout(function () {
+          ensureToday();
+          scheduleMidnightCheck();
+        }, delay);
+      }
+
+      function formatMl(value) {
+        return mlFormatter.format(Math.round(value)) + " ml";
+      }
+
+      function formatLiters(value) {
+        return literFormatter.format(Math.round(value / 10) / 100) + " L";
+      }
+
+      function formatBottleAmount(amount) {
+        return amount === BOTTLE_LARGE ? "1 L" : "750 ml";
+      }
+
+      function totalConsumed() {
+        return entries.reduce(function (sum, entry) {
+          return sum + entry.amount;
+        }, 0);
+      }
+
+      function isBetterPlan(candidate, best) {
+        if (candidate.exact !== best.exact) return candidate.exact;
+        if (candidate.over !== best.over) return candidate.over < best.over;
+        if (candidate.count !== best.count) return candidate.count < best.count;
+        if (candidate.large !== best.large) return candidate.large > best.large;
+        return candidate.total < best.total;
+      }
+
+      function planBottles(remaining) {
+        var best = null;
+        var maxLarge = Math.ceil(remaining / BOTTLE_LARGE) + 1;
+        var maxSmall = Math.ceil(remaining / BOTTLE_SMALL) + 1;
+
+        for (var large = 0; large <= maxLarge; large += 1) {
+          for (var small = 0; small <= maxSmall; small += 1) {
+            if (large === 0 && small === 0) continue;
+            var total = large * BOTTLE_LARGE + small * BOTTLE_SMALL;
+            if (total < remaining) continue;
+            var candidate = {
+              large: large,
+              small: small,
+              total: total,
+              over: total - remaining,
+              count: large + small,
+              exact: total === remaining
+            };
+            if (!best || isBetterPlan(candidate, best)) best = candidate;
+          }
+        }
+        return best;
+      }
+
+      function bottlePart(count, label) {
+        return count + " × " + label + " bottle" + (count === 1 ? "" : "s");
+      }
+
+      function bottleMessage(remaining, freshDay) {
+        if (freshDay && remaining % BOTTLE_LARGE === 0 && remaining % BOTTLE_SMALL === 0) {
+          return remaining / BOTTLE_LARGE + " × 1 L or " +
+            remaining / BOTTLE_SMALL + " × 750 ml bottles.";
+        }
+
+        var plan = planBottles(remaining);
+        var parts = [];
+        if (plan.large) parts.push(bottlePart(plan.large, "1 L"));
+        if (plan.small) parts.push(bottlePart(plan.small, "750 ml"));
+        var phrase = parts.join(" + ");
+
+        if (plan.exact) return "That’s " + phrase + ".";
+        return phrase + " " + (plan.count === 1 ? "covers" : "cover") +
+          " the last " + formatMl(remaining) + ".";
+      }
+
+      function render() {
+        var total = totalConsumed();
+        var remaining = Math.max(0, goalMl - total);
+        var rawPercent = goalMl > 0 ? total / goalMl * 100 : 0;
+        var percent = Math.round(rawPercent);
+        var fill = Math.min(100, Math.max(0, rawPercent));
+        var last = entries[entries.length - 1];
+
+        elements.dateLabel.textContent = dateFormatter.format(new Date());
+        elements.goalChipValue.textContent = formatLiters(goalMl);
+        elements.goalEditorValue.textContent = formatLiters(goalMl);
+        elements.goalDown.disabled = goalMl <= MIN_GOAL;
+        elements.goalUp.disabled = goalMl >= MAX_GOAL;
+
+        elements.meter.style.setProperty("--fill", fill + "%");
+        elements.meter.setAttribute("aria-valuemax", String(goalMl));
+        elements.meter.setAttribute("aria-valuenow", String(Math.min(total, goalMl)));
+        elements.meter.setAttribute("aria-valuetext", formatMl(total) + " of " + formatMl(goalMl) + ", " + percent + " percent");
+        elements.meter.classList.toggle("is-empty", total === 0);
+        elements.meter.classList.toggle("is-complete", total >= goalMl);
+        elements.consumedLabel.textContent = formatMl(total);
+        elements.progressLabel.textContent = "of " + formatMl(goalMl) + " · " + percent + "%";
+
+        if (remaining > 0) {
+          elements.remainingTitle.textContent = formatMl(remaining) + " to go";
+          elements.bottleMessage.textContent = bottleMessage(remaining, total === 0);
+        } else {
+          elements.remainingTitle.textContent = "Goal reached";
+          elements.bottleMessage.textContent = total > goalMl
+            ? formatMl(total - goalMl) + " extra. Nice work."
+            : formatLiters(goalMl) + " down. Nice work.";
+        }
+
+        elements.undoButton.disabled = entries.length === 0;
+        elements.undoButton.textContent = last ? "Undo " + formatBottleAmount(last.amount) : "Undo";
+        elements.resetButton.disabled = entries.length === 0;
+        if (!resetArmed) elements.resetButton.textContent = "Reset today";
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        elements.toast.textContent = message;
+        elements.toast.classList.add("show");
+        toastTimer = window.setTimeout(function () {
+          elements.toast.classList.remove("show");
+        }, 1800);
+      }
+
+      function pulseMeter() {
+        elements.meter.classList.remove("pulse");
+        void elements.meter.offsetWidth;
+        elements.meter.classList.add("pulse");
+      }
+
+      function addLog(amount) {
+        ensureToday();
+        entries.push({
+          amount: amount,
+          at: new Date().toISOString()
+        });
+        saveDay();
+        disarmReset();
+        render();
+        pulseMeter();
+        showToast(formatBottleAmount(amount) + " logged");
+      }
+
+      function undoLast() {
+        ensureToday();
+        var last = entries.pop();
+        if (!last) return;
+        saveDay();
+        disarmReset();
+        render();
+        showToast("Removed " + formatBottleAmount(last.amount));
+      }
+
+      function disarmReset() {
+        window.clearTimeout(resetTimer);
+        resetArmed = false;
+        elements.resetButton.classList.remove("armed");
+        elements.resetButton.textContent = "Reset today";
+      }
+
+      function handleReset() {
+        ensureToday();
+        if (!entries.length) return;
+
+        if (!resetArmed) {
+          resetArmed = true;
+          elements.resetButton.classList.add("armed");
+          elements.resetButton.textContent = "Tap again to reset";
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(disarmReset, 2800);
+          return;
+        }
+
+        entries = [];
+        saveDay();
+        disarmReset();
+        render();
+        showToast("Today reset");
+      }
+
+      function setGoal(nextGoal) {
+        goalMl = clampGoal(nextGoal);
+        storageSet(GOAL_KEY, String(goalMl));
+        render();
+      }
+
+      document.querySelectorAll(".log-button").forEach(function (button) {
+        button.addEventListener("click", function () {
+          addLog(Number(button.dataset.amount));
+        });
+      });
+
+      elements.undoButton.addEventListener("click", undoLast);
+      elements.resetButton.addEventListener("click", handleReset);
+
+      elements.goalToggle.addEventListener("click", function () {
+        var willOpen = elements.goalEditor.hidden;
+        elements.goalEditor.hidden = !willOpen;
+        elements.goalToggle.setAttribute("aria-expanded", String(willOpen));
+      });
+
+      elements.goalDown.addEventListener("click", function () {
+        setGoal(goalMl - GOAL_STEP);
+      });
+
+      elements.goalUp.addEventListener("click", function () {
+        setGoal(goalMl + GOAL_STEP);
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") ensureToday();
+      });
+      window.addEventListener("focus", ensureToday);
+
+      if (!window.hark) {
+        elements.harkNotice.hidden = false;
+      }
+
+      loadDay();
+      render();
+      scheduleMidnightCheck();
+    })();
+  </script>
+</body>
+</html>
